@@ -204,6 +204,11 @@ export function createLocalBackend(): LocalBackend {
       db.members = db.members.filter(keep);
       db.sessions = db.sessions.filter(keep);
       db.dailyTotals = db.dailyTotals.filter(keep);
+      // Removed by an admin: the invite code they joined with stops working.
+      if (userId !== me()) {
+        const w = db.workspaces.find((x) => x.id === workspaceId);
+        if (w) w.invite_code = inviteCode();
+      }
       write(db);
     },
 

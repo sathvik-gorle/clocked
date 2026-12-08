@@ -323,5 +323,10 @@ describe("csv", () => {
       NOW,
     );
     expect(csv.split("\r\n")[1]).toBe('Sam,2026-03-17,2026-03-17 23:00:00,2026-03-18 01:00:00,120.0,Problem sets,"ch. 4, ""hard""",timer,America/New_York');
+    s.note = '=HYPERLINK("http://x","y")';
+    s.category = "+cmd";
+    const row = sessionsCsv({ workspace: { id: "w", name: "W", timezone: NY, shared_weekly_goal_minutes: 0, semester_start: null, invite_code: "", created_by: "a", created_at: "" }, members: [], sessions: [s], dailyTotals: [] }, NOW).split("\r\n")[1];
+    expect(row).toContain(",'+cmd,");
+    expect(row).toContain(`"'=HYPERLINK(""http://x"",""y"")"`);
   });
 });

@@ -3,7 +3,9 @@ import { dayKey, keyOf, parseDuration, tzParts } from "./time";
 import type { Snapshot } from "./types";
 
 const cell = (v: string | number | null) => {
-  const s = v === null ? "" : String(v);
+  let s = v === null ? "" : String(v);
+  // Text that a spreadsheet would run as a formula is exported as plain text.
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 const toCsv = (rows: (string | number | null)[][]) => rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";

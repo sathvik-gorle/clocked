@@ -40,7 +40,8 @@ beforeAll(async () => {
     set search_path = public, extensions;
     insert into auth.users values ('${A}'), ('${B}'), ('${C}');
   `);
-  await db.exec(readFileSync(join(__dirname, "../supabase/migrations/0001_init.sql"), "utf8"));
+  for (const f of ["0001_init.sql", "0002_rotate_invite_on_removal.sql"])
+    await db.exec(readFileSync(join(__dirname, "../supabase/migrations", f), "utf8"));
 });
 
 describe("workspace + invite flow", () => {
@@ -233,8 +234,11 @@ describe("row level security on sessions", () => {
   it("lets an admin remove a member, cascading their data; admins cannot be removed by members", async () => {
     await as(B, () => q(`delete from members where user_id = $1`, [A]));
     expect((await q(`select 1 from members`)).length).toBe(2);
+    const before = (await q(`select invite_code from workspaces`))[0].invite_code;
     await as(A, () => q(`delete from members where user_id = $1`, [B]));
     expect((await q(`select 1 from members`)).length).toBe(1);
+    // The code the removed member joined with no longer works.
+    expect((await q(`select invite_code from workspaces`))[0].invite_code).not.toBe(before);
     expect((await q(`select 1 from daily_totals`)).length).toBe(0);
   });
 });
