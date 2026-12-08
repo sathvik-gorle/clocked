@@ -1,0 +1,11 @@
+# Remote project settings that `supabase config push` keeps in sync.
+project_id = "clocked"
+
+[auth]
+site_url = "https://clocked-navy.vercel.app"
+additional_redirect_urls = ["https://clocked-navy.vercel.app/**", "http://localhost:3000/**"]
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enable_confirmations = false

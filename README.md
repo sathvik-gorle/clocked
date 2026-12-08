@@ -1,36 +1,134 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# clocked.
 
-## Getting Started
+A shared stopwatch for focused work. Two people, one private workspace: each runs a timer only while actually working, and both see each other's clock, totals and trends live. On the web, and in the Mac menu bar.
 
-First, run the development server:
+[![Watch the 20-second launch video](docs/launch.jpg)](docs/launch.mp4)
+
+**Live:** https://clocked-navy.vercel.app · **Video:** [docs/launch.mp4](docs/launch.mp4)
+
+## Get it
+
+### Use the web app
+1. Open https://clocked-navy.vercel.app and create an account.
+2. Create a workspace, or open the invite link your roommate sent you to join theirs.
+3. Press **Space** to start and pause. On a phone, use your browser's *Add to Home Screen* to install it.
+
+### Install the Mac menu bar app
+1. Download **Clocked.zip** from the [latest release](../../releases/latest) and unzip it.
+2. Drag **Clocked.app** into **Applications**.
+3. The first time, right-click the app and choose **Open** (it is not notarised by Apple, so a plain double-click is blocked). If macOS still refuses, go to System Settings → Privacy & Security and click **Open Anyway**.
+4. Click the timer icon in the menu bar and sign in with the same email and password you use on the web.
+5. Optional: popover → Settings → **Open at login**. **⌃⌥Space** starts and pauses the timer from anywhere.
+
+The release build talks to the hosted project above. To point it at your own Supabase project, build it yourself (see *Mac menu bar app* below).
+
+Next.js (App Router) · TypeScript strict · Tailwind · Supabase (Postgres, Auth, Realtime) · installable PWA. Free to host for two people on Vercel + Supabase free tiers.
+
+## Try it in two minutes (no accounts)
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and choose **Explore with sample data**. With no Supabase keys set, the app runs against a local store in your browser that enforces the same rules as the database. Open a second tab, go to Settings → *Use this tab as Riya*, and start her timer to watch the two tabs update each other.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy for real
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 1. Supabase
 
-## Learn More
+1. Create a free project at supabase.com.
+2. **SQL Editor** → paste all of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) → Run. It creates the tables, constraints, row-level security policies, stopwatch functions and realtime publication.
+3. **Authentication → Sign In / Providers → Email**: keep email + password enabled. For a two-person app you can turn off *Confirm email* so sign-up is instant; if you leave it on, set **Authentication → URL Configuration → Site URL** to your deployed URL so the confirmation link returns to the app.
+4. **Project Settings → API**: copy the *Project URL* and the *anon / publishable* key.
 
-To learn more about Next.js, take a look at the following resources:
+### 2. Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Push this folder to a GitHub repository and import it in Vercel (framework preset: Next.js, no other settings).
+2. Add two environment variables (see [`.env.example`](.env.example)):
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+3. Deploy.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+For local development against Supabase, put the same two values in `.env.local`.
 
-## Deploy on Vercel
+### 3. First run
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Open the deployed site, create an account, create the workspace (timezone defaults to America/New_York).
+2. Overview shows an invite card → **Copy link** → send it to your roommate. They create an account from that link and land in the workspace.
+3. Optional hardening once you are both in: **Authentication → Sign In / Providers → disable new user signups**, and Settings → *Regenerate* the invite code.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Free-tier note: Supabase pauses a free project after about a week with no activity. Daily use keeps it awake; if it ever pauses, un-pause it from the dashboard and nothing is lost.
+
+## How the stopwatch stays correct
+
+- A session is a row with a **start timestamp** and a nullable **end timestamp**, both written by the database clock. Nothing is ever incremented and nothing is written while a timer runs.
+- The UI derives elapsed time from the start timestamp every second, corrected by the measured offset between the device clock and the database clock. Background tabs, sleep, refreshes and closing the browser cannot make it drift — on return it simply recomputes.
+- **One exclusion constraint** (`sessions_no_overlap`) makes overlapping sessions for the same person impossible, which also means at most one running session — across tabs, devices and races.
+- `start_session` / `stop_session` are **idempotent**: a double click, a retry or a second device gets the same row back.
+- Sessions crossing midnight are split across the right local days; days are defined by the workspace timezone (DST-aware), never by UTC.
+- A running timer survives closing the browser, so after a configurable length (default 3 h) the app asks whether you are still focusing and lets you end the session at the time you actually stopped. It never guesses.
+- Offline: a running timer keeps displaying (from a small on-device copy of your recent data); start, pause and edits are refused with a clear message rather than queued, because reconciling offline starts against another device cannot be made reliable.
+
+## Data model and permissions
+
+| Table | Purpose |
+| --- | --- |
+| `workspaces` | name, shared timezone, shared weekly goal, semester start, invite code |
+| `members` | who is in a workspace, role, display name, colour, personal goals, reminder length |
+| `sessions` | timestamped focus sessions (`timer` or `manual`) |
+| `daily_totals` | time with no timestamps — a total from an external stopwatch or CSV import |
+
+Row Level Security: members can read everything in their workspace and write only their own sessions and totals. Workspace settings are admin-only; roles cannot be self-assigned; joining happens only through `join_workspace(code)`. Realtime respects the same policies. The anon key is safe to ship: without a signed-in member it can read nothing.
+
+Untimed daily totals count toward totals, goals and streaks but are deliberately excluded from time-of-day and simultaneous-focus analysis, and a recorded zero is kept distinct from "no record".
+
+## Keyboard
+
+`Space` start/pause · `⌘K` / `Ctrl K` command palette · `N` add a session · `F` focus mode · `B` scoreboard · `R` weekly recap · `1`–`4` navigate · `Esc` leave focus mode or scoreboard.
+
+## Routes
+
+`/` Overview · `/analytics` · `/activity` · `/settings` · `/recap` weekly recap with PNG export · `/focus` minimal full-screen timer · `/scoreboard` ambient display for a spare monitor (keeps the screen awake).
+
+## Scripts
+
+```bash
+npm run dev        # develop
+npm test           # unit tests + database tests
+npm run typecheck
+npm run lint
+npm run build
+```
+
+`npm test` runs two suites:
+
+- `tests/core.test.ts` — timezone math (DST days, midnight splits), aggregation, exact interval overlap, streaks, comparisons, CSV.
+- `tests/db.test.ts` — executes the real migration in an in-process Postgres (PGlite) and checks the overlap constraint, idempotent start/stop, the invite flow and every RLS rule.
+
+`tests/live/live.mjs` is a separate, manual check against a real Supabase project (`SUPABASE_SERVICE_KEY=… node tests/live/live.mjs setup`, then `cleanup`): it creates two throwaway users, runs 23 checks on the invite flow, RLS, idempotency, overlap and realtime, and deletes them again.
+
+## Project layout
+
+```
+supabase/migrations/   schema, RLS, RPCs
+src/lib/time.ts        timezone-aware calendar math, formatting
+src/lib/analytics.ts   every statistic, as pure functions
+src/lib/backend/       one interface; Supabase and local implementations
+src/lib/clock.ts       the single shared ticking clock
+src/components/        app state, timer, charts, dialogs, shell
+src/app/               routes
+public/sw.js           service worker: static app shell only, never API data
+```
+
+## Mac menu bar app
+
+`macos/` holds a native menu bar companion (SwiftUI + AppKit, no dependencies) that talks to the same Supabase project, so a timer started on the web shows up in the menu bar and the other way round. It shows your live clock in the menu bar (`● 0:47:12`), and a popover with start/pause, today's goal, your roommates' live clocks and the week's totals. It also has a global shortcut (⌃⌥Space) and a "still focusing?" notification after your long-session length.
+
+```bash
+./macos/build.sh                    # → macos/build/Clocked.app (Command Line Tools are enough, no Xcode)
+open macos/build/Clocked.app
+./macos/test.sh                     # unit tests (Swift Testing)
+```
+
+`build.sh` copies `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from `.env.local` (or the environment) into the app, plus `CLOCKED_WEB_URL` if set, so that "Open clocked" opens your deployed site. If they are missing, the app asks for them on first launch. Sign in with your web account. Signing up and creating or joining a workspace happen on the web. The sign-in token is stored in the macOS Keychain. Move the app to `/Applications` before you turn on **Open at login**. The app is ad-hoc signed, so the first time you open it, right-click it and choose **Open**.
