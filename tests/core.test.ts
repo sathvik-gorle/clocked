@@ -327,6 +327,11 @@ describe("csv", () => {
     s.category = "+cmd";
     const row = sessionsCsv({ workspace: { id: "w", name: "W", timezone: NY, shared_weekly_goal_minutes: 0, semester_start: null, invite_code: "", created_by: "a", created_at: "" }, members: [], sessions: [s], dailyTotals: [] }, NOW).split("\r\n")[1];
     expect(row).toContain(",'+cmd,");
+    s.category = " =1+1";
+    s.note = "a;=2+2";
+    const row2 = sessionsCsv({ workspace: { id: "w", name: "W", timezone: NY, shared_weekly_goal_minutes: 0, semester_start: null, invite_code: "", created_by: "a", created_at: "" }, members: [], sessions: [s], dailyTotals: [] }, NOW).split("\r\n")[1];
+    expect(row2).toContain(",' =1+1,");
+    expect(row2).toContain(',"a;=2+2",');
     expect(row).toContain(`"'=HYPERLINK(""http://x"",""y"")"`);
   });
 });
