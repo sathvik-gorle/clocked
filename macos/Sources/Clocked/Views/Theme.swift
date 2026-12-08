@@ -49,6 +49,19 @@ struct Wordmark: View {
     }
 }
 
+/// First-run pointer to the menu bar, for people looking for a Dock icon.
+struct MenuBarHint: View {
+    let model: AppModel
+    var body: some View {
+        if model.showMenuBarHint {
+            Label("clocked. lives in the menu bar at the top right. If your menu bar is hidden, move the pointer to the top of the screen.", systemImage: "menubar.arrow.up.rectangle")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.faint)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 struct Hairline: View {
     var body: some View {
         Rectangle().fill(Theme.border).frame(height: 1 / (NSScreen.main?.backingScaleFactor ?? 2))

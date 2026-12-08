@@ -15,12 +15,14 @@ enum Snapshots {
             ("dashboard-offline", .ready, true, false, true, false),
             ("settings", .ready, false, false, false, true),
             ("signin", .signedOut, false, false, false, false),
+            ("signin-hint", .signedOut, false, false, false, false),
             ("setup", .needsConfig, false, false, false, false),
             ("no-workspace", .noWorkspace, false, false, false, false),
         ]
         for (name, phase, me, mate, offline, settings) in scenes {
             let model = AppModel()
             model.loadPreview(phase: phase, meRunning: me, mateRunning: mate, offline: offline)
+            model.showMenuBarHint = name.hasSuffix("-hint")
             if offline { model.notice = "You're offline. Start and pause need a connection — a running timer keeps counting." }
             write(RootView(model: model, showingSettings: settings), to: dir.appendingPathComponent("\(name).png"))
             if phase == .ready && !settings {

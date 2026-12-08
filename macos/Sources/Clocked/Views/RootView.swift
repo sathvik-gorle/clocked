@@ -86,6 +86,7 @@ struct NoWorkspaceView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
                 Wordmark(size: 17)
+                MenuBarHint(model: model)
                 Text("No workspace yet")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Theme.fg)

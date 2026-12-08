@@ -120,7 +120,7 @@ export default function Analytics() {
         }
       />
 
-      <div className="no-scrollbar sticky top-16 z-10 -mx-4 mb-6 flex items-center gap-2 overflow-x-auto border-b border-border bg-bg/85 px-4 py-3 backdrop-blur-xl backdrop-saturate-150 sm:-mx-6 sm:px-6 lg:flex-wrap lg:overflow-visible">
+      <div className="no-scrollbar sticky top-[calc(4rem+env(safe-area-inset-top))] z-10 -mx-4 mb-6 flex items-center gap-2 overflow-x-auto border-b border-border bg-bg/85 px-4 py-3 backdrop-blur-xl backdrop-saturate-150 sm:-mx-6 sm:px-6 lg:flex-wrap lg:overflow-visible">
         <div className="shrink-0">
           <Segmented label="Time range" options={RANGES.map((r) => ({ id: r.id, label: r.label }))} value={rangeId} onChange={setRangeId} />
         </div>

@@ -30,9 +30,14 @@ final class AppModel {
     private(set) var busy = false
     private(set) var signingIn = false
     var notice: String?
+    /// The popover or the fallback window is showing (5 s polling instead of 15 s).
     var popoverOpen = false {
         didSet { if popoverOpen && !oldValue { kick() } }
     }
+    /// "clocked. lives in your menu bar" under the header. Set when the panel is
+    /// shown without a click (first launch, reopening the app) until the user
+    /// has clicked the menu bar icon once.
+    var showMenuBarHint = false
 
     var selectedCategory: String? = UserDefaults.standard.string(forKey: "category") {
         didSet { UserDefaults.standard.set(selectedCategory, forKey: "category") }

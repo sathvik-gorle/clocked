@@ -14,6 +14,7 @@ struct SignInView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
                 Wordmark(size: 17)
+                MenuBarHint(model: model)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Sign in")
                         .font(.system(size: 15, weight: .semibold))

@@ -44,7 +44,7 @@ export default function Scoreboard() {
   const leader = diff >= 0 ? shown[0] : shown[1];
 
   return (
-    <main className="fade-in group flex min-h-dvh flex-col">
+    <main className="fade-in group flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <header className="flex items-center justify-between px-[3vw] pt-[2.2vh]">
         <Wordmark className="text-[clamp(16px,1.6vw,26px)] text-muted" />
         <div className="flex items-center gap-4">

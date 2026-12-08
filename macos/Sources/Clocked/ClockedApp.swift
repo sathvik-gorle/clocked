@@ -29,10 +29,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.onRender = { [weak controller] in controller?.render() }
         model.start()
         controller.render()
+        panelLog.notice("launched, pid \(ProcessInfo.processInfo.processIdentifier)")
         #if DEBUG
         if CommandLine.arguments.contains("--selftest") {
             Task { await SelfTest.run(model) }
         }
         #endif
+    }
+
+    /// Opening the app again (Spotlight, Finder, Launchpad, `open -a Clocked`)
+    /// while it runs: there is no Dock icon or window, so show the panel.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        panelLog.notice("reopen requested (hasVisibleWindows: \(flag))")
+        statusItem?.showPanel(reason: .reopen)
+        return false
     }
 }

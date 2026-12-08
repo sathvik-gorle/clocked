@@ -65,7 +65,7 @@ export function Gate({ children }: { children: ReactNode }) {
 function Centered({ children }: { children: ReactNode }) {
   const { toasts } = useCore();
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-6 py-14">
+    <main className="flex min-h-dvh flex-col items-center justify-center px-6 pb-[calc(3.5rem+env(safe-area-inset-bottom))] pt-[calc(3.5rem+env(safe-area-inset-top))]">
       <div className="fade-in w-full max-w-[380px]">
         <Wordmark className="text-[30px] leading-none" />
         {children}

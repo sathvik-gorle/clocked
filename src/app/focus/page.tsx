@@ -28,7 +28,7 @@ export default function FocusMode() {
   }, [router]);
 
   return (
-    <main className="fade-in relative flex min-h-dvh flex-col">
+    <main className="fade-in relative flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="absolute inset-x-0 top-0 h-px transition-opacity duration-700" style={{ background: color, opacity: session ? 1 : 0 }} />
       <header className="flex items-center justify-between px-5 py-4 sm:px-7 sm:py-5">
         <Wordmark className="text-[17px] text-muted" />
