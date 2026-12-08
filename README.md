@@ -14,11 +14,19 @@ A shared stopwatch for focused work. Two people, one private workspace: each run
 3. Press **Space** to start and pause. On a phone, use your browser's *Add to Home Screen* to install it.
 
 ### Install the Mac menu bar app
-1. Download **Clocked.zip** from the [latest release](../../releases/latest) and unzip it.
-2. Drag **Clocked.app** into **Applications**.
-3. The first time, right-click the app and choose **Open** (it is not notarised by Apple, so a plain double-click is blocked). If macOS still refuses, go to System Settings → Privacy & Security and click **Open Anyway**.
-4. Click the timer icon in the menu bar and sign in with the same email and password you use on the web.
-5. Optional: popover → Settings → **Open at login**. **⌃⌥Space** starts and pauses the timer from anywhere.
+Paste this into Terminal (Apple Silicon Mac, macOS 14 or later):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/sathvik-gorle/clocked/main/macos/install.sh | bash
+```
+
+It downloads the latest release, puts **Clocked.app** in Applications and opens it ([what the script does](macos/install.sh)). Then click the timer icon in the menu bar and sign in with the same email and password you use on the web. **⌃⌥Space** starts and pauses the timer from anywhere; popover → Settings has **Open at login**.
+
+Why a command instead of a download: the app is not notarised by Apple, so macOS blocks a copy downloaded with a browser ("Apple could not verify…"). If you already downloaded **Clocked.zip** from the [releases page](../../releases/latest), drag the app into Applications and run this once, then open it:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Clocked.app
+```
 
 The release build talks to the hosted project above. To point it at your own Supabase project, build it yourself (see *Mac menu bar app* below).
 
