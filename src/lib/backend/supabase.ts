@@ -1,6 +1,6 @@
 import { createClient, type PostgrestError, type SupabaseClient } from "@supabase/supabase-js";
 import type { DailyTotal, Member, Session, Workspace } from "../types";
-import { type Backend, BackendError, OVERLAP_MESSAGE } from "./types";
+import { type Backend, BackendError, OVERLAP_MESSAGE, type PushPrefs } from "./types";
 
 function fail(error: PostgrestError | { message: string; code?: string }): never {
   const code = "code" in error ? error.code : undefined;
@@ -182,6 +182,34 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     },
     async deleteDailyTotal(id) {
       const { error } = await sb.from("daily_totals").delete().eq("id", id);
+      if (error) fail(error);
+    },
+
+    pushAvailable: true,
+    async getPushSubscription(endpoint) {
+      const { data, error } = await sb
+        .from("push_subscriptions")
+        .select("notify_others, notify_self")
+        .eq("endpoint", endpoint)
+        .eq("user_id", await uid())
+        .maybeSingle();
+      if (error) fail(error);
+      if (!data) return null;
+      const row = data as { notify_others: boolean; notify_self: boolean };
+      return { notifyOthers: row.notify_others, notifySelf: row.notify_self } satisfies PushPrefs;
+    },
+    async savePushSubscription(keys, prefs) {
+      const { error } = await sb.rpc("save_push_subscription", {
+        p_endpoint: keys.endpoint,
+        p_p256dh: keys.p256dh,
+        p_auth: keys.auth,
+        p_notify_others: prefs.notifyOthers,
+        p_notify_self: prefs.notifySelf,
+      });
+      if (error) fail(error);
+    },
+    async deletePushSubscription(endpoint) {
+      const { error } = await sb.rpc("delete_push_subscription", { p_endpoint: endpoint });
       if (error) fail(error);
     },
 

@@ -6,6 +6,7 @@ import { useApp } from "@/components/app-provider";
 import { ExportMenu, ImportButton } from "@/components/data-tools";
 import { timeZones } from "@/components/gate";
 import { useInviteLink } from "@/components/invite";
+import { NotificationSettings } from "@/components/notifications";
 import { PageHeader } from "@/components/shell";
 import { Button, cn, Field, Input, Kbd, Label, Segmented, Select } from "@/components/ui";
 import type { LocalBackend } from "@/lib/backend/local";
@@ -105,6 +106,10 @@ export default function SettingsPage() {
           </Field>
           <span />
         </Row>
+      </Section>
+
+      <Section title="Notifications" hint="A lock-screen alert when someone clocks in or out.">
+        <NotificationSettings />
       </Section>
 
       <Section title="Workspace" hint={admin ? "Shared by everyone here." : "Only the workspace admin can change these."}>

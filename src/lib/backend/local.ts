@@ -300,6 +300,16 @@ export function createLocalBackend(): LocalBackend {
       write(db);
     },
 
+    // Notifications need a server to send them; the sample-data store has none.
+    pushAvailable: false,
+    async getPushSubscription() {
+      return null;
+    },
+    async savePushSubscription() {
+      throw new BackendError("Notifications aren't available with sample data.");
+    },
+    async deletePushSubscription() {},
+
     subscribe(_workspaceId, onChange, onStatus) {
       dataListeners.add(onChange);
       onStatus?.(true);

@@ -14,6 +14,11 @@ export type MemberPatch = Partial<
   Pick<Member, "display_name" | "color" | "daily_goal_minutes" | "weekly_goal_minutes" | "long_session_minutes">
 >;
 
+/** Per-device notification preferences. */
+export type PushPrefs = { notifyOthers: boolean; notifySelf: boolean };
+/** The browser's Web Push subscription, as PushSubscription.toJSON() gives it. */
+export type PushKeys = { endpoint: string; p256dh: string; auth: string };
+
 /**
  * Everything the UI needs from a data source. Two implementations:
  * Supabase (production) and a local in-browser store used when no Supabase
@@ -53,6 +58,14 @@ export interface Backend {
     rows: { day: string; seconds: number; note?: string | null }[],
   ): Promise<void>;
   deleteDailyTotal(id: string): Promise<void>;
+
+  /** Whether push notifications can be stored with this backend at all. */
+  readonly pushAvailable: boolean;
+  /** Preferences saved for this device's endpoint under the signed-in user, or null. */
+  getPushSubscription(endpoint: string): Promise<PushPrefs | null>;
+  /** Saves (or takes over) this device's subscription for the signed-in user. */
+  savePushSubscription(keys: PushKeys, prefs: PushPrefs): Promise<void>;
+  deletePushSubscription(endpoint: string): Promise<void>;
 
   /** Calls onChange whenever workspace data changes anywhere. */
   subscribe(workspaceId: string, onChange: () => void, onStatus?: (connected: boolean) => void): () => void;

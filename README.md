@@ -78,6 +78,35 @@ Free-tier note: Supabase pauses a free project after about a week with no activi
 - A running timer survives closing the browser, so after a configurable length (default 3 h) the app asks whether you are still focusing and lets you end the session at the time you actually stopped. It never guesses.
 - Offline: a running timer keeps displaying (from a small on-device copy of your recent data); start, pause and edits are refused with a clear message rather than queued, because reconciling offline starts against another device cannot be made reliable.
 
+## Notifications
+
+Each person can turn on lock-screen notifications per device (Settings → Notifications). Whenever anyone in the workspace starts or stops a timer, from the web, a phone or the Mac app, every device that opted in gets a push: "Riya clocked in · Started at 9:14 pm · Study", "Riya clocked out · 1h 12m of Study", or "You clocked in / out" for your own sessions. Two switches per device choose between your roommate's sessions, your own, or both. Sessions you add by hand for the past never notify.
+
+On iPhone (iOS 16.4 or later) push only works in the home-screen app: open the site in Safari, Share → *Add to Home Screen*, open clocked. from the home screen, then turn notifications on in Settings. Android, desktop Chrome, Edge, Firefox and Safari on the Mac work straight from the browser.
+
+How it works: the browser's push subscription is stored in `push_subscriptions` (readable only by its owner). A trigger on `sessions` (migration `0003_push.sql`) posts each start/stop and the matching subscriptions to `/api/push` through `pg_net`; that route signs and sends the pushes with the VAPID key and removes subscriptions the push service reports as expired. A notification failure can never block starting or stopping a timer.
+
+### Setting it up on your own deployment
+
+1. Generate a VAPID key pair once: `npx web-push generate-vapid-keys`. Generate a webhook secret: `openssl rand -hex 32`.
+2. Add four environment variables in Vercel (Production), then redeploy:
+   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` — the public key
+   - `VAPID_PRIVATE_KEY` — the private key (server only)
+   - `VAPID_SUBJECT` — `mailto:you@example.com` or your site's `https://` URL (defaults to `https://clocked-navy.vercel.app`)
+   - `PUSH_WEBHOOK_SECRET` — the secret from step 1
+3. Run [`supabase/migrations/0003_push.sql`](supabase/migrations/0003_push.sql) in the SQL Editor (it enables `pg_net`).
+4. Tell the database where to send events. In the SQL Editor, with your production URL and the same secret as `PUSH_WEBHOOK_SECRET`:
+
+   ```sql
+   insert into private.push_config (url, secret)
+   values ('https://your-app.vercel.app/api/push', 'the-same-secret-as-PUSH_WEBHOOK_SECRET')
+   on conflict (id) do update set url = excluded.url, secret = excluded.secret;
+   ```
+
+   Keep this out of the repository. Use the production domain: Vercel's deployment protection blocks preview URLs. Until this row exists the trigger does nothing.
+
+To check delivery, look at `net._http_response` in Supabase (status of each call to `/api/push`) and the function logs in Vercel.
+
 ## Data model and permissions
 
 | Table | Purpose |
@@ -86,6 +115,7 @@ Free-tier note: Supabase pauses a free project after about a week with no activi
 | `members` | who is in a workspace, role, display name, colour, personal goals, reminder length |
 | `sessions` | timestamped focus sessions (`timer` or `manual`) |
 | `daily_totals` | time with no timestamps — a total from an external stopwatch or CSV import |
+| `push_subscriptions` | one row per device that turned notifications on; visible only to its owner |
 
 Row Level Security: members can read everything in their workspace and write only their own sessions and totals. Workspace settings are admin-only; roles cannot be self-assigned; joining happens only through `join_workspace(code)`. Realtime respects the same policies. The anon key is safe to ship: without a signed-in member it can read nothing.
 
@@ -109,10 +139,12 @@ npm run lint
 npm run build
 ```
 
-`npm test` runs two suites:
+`npm test` runs these suites:
 
 - `tests/core.test.ts` — timezone math (DST days, midnight splits), aggregation, exact interval overlap, streaks, comparisons, CSV.
 - `tests/db.test.ts` — executes the real migration in an in-process Postgres (PGlite) and checks the overlap constraint, idempotent start/stop, the invite flow and every RLS rule.
+- `tests/push-db.test.ts` — runs the notifications migration in PGlite with a stand-in for `pg_net` and checks when the trigger fires, who it targets, and the subscription permissions.
+- `tests/push-message.test.ts`, `tests/push-route.test.ts` — notification wording, and the `/api/push` sender with the network mocked.
 
 `tests/live/live.mjs` is a separate, manual check against a real Supabase project (`SUPABASE_SERVICE_KEY=… node tests/live/live.mjs setup`, then `cleanup`): it creates two throwaway users, runs 23 checks on the invite flow, RLS, idempotency, overlap and realtime, and deletes them again.
 
@@ -126,7 +158,8 @@ src/lib/backend/       one interface; Supabase and local implementations
 src/lib/clock.ts       the single shared ticking clock
 src/components/        app state, timer, charts, dialogs, shell
 src/app/               routes
-public/sw.js           service worker: static app shell only, never API data
+public/sw.js           service worker: static app shell only, never API data; shows push notifications
+src/app/api/push/      Web Push sender, called by the database
 ```
 
 ## Mac menu bar app
