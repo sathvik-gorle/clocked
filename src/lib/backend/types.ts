@@ -15,6 +15,8 @@ export type MemberPatch = Partial<
 >;
 
 /** Per-device notification preferences. */
+/** A device token for the Akasa integration. The token itself is never stored or readable. */
+export type ApiToken = { id: string; name: string; createdAt: string; lastUsedAt: string | null };
 export type PushPrefs = { notifyOthers: boolean; notifySelf: boolean };
 /** The browser's Web Push subscription, as PushSubscription.toJSON() gives it. */
 export type PushKeys = { endpoint: string; p256dh: string; auth: string };
@@ -66,6 +68,12 @@ export interface Backend {
   /** Saves (or takes over) this device's subscription for the signed-in user. */
   savePushSubscription(keys: PushKeys, prefs: PushPrefs): Promise<void>;
   deletePushSubscription(endpoint: string): Promise<void>;
+
+  /** Active Akasa device tokens of the signed-in user for this workspace. */
+  listApiTokens(workspaceId: string): Promise<ApiToken[]>;
+  /** Stores a new device token by its SHA-256 (hex). The caller keeps the token. */
+  createApiToken(workspaceId: string, name: string, tokenHash: string): Promise<void>;
+  revokeApiToken(id: string): Promise<void>;
 
   /** Calls onChange whenever workspace data changes anywhere. */
   subscribe(workspaceId: string, onChange: () => void, onStatus?: (connected: boolean) => void): () => void;

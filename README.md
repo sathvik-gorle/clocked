@@ -78,6 +78,10 @@ Free-tier note: Supabase pauses a free project after about a week with no activi
 - A running timer survives closing the browser, so after a configurable length (default 3 h) the app asks whether you are still focusing and lets you end the session at the time you actually stopped. It never guesses.
 - Offline: a running timer keeps displaying (from a small on-device copy of your recent data); start, pause and edits are refused with a clear message rather than queued, because reconciling offline starts against another device cannot be made reliable.
 
+## Akasa integration
+
+Optional. The Akasa Mac app can log completed sessions into clocked. and read your history through a small versioned API, using a token you create (and can revoke) in **Settings → Akasa**. Sessions logged in either app show up in both. Endpoints, auth flow and example JSON: [docs/akasa-api.md](docs/akasa-api.md).
+
 ## Notifications
 
 Each person can turn on lock-screen notifications per device (Settings → Notifications). Whenever anyone in the workspace starts or stops a timer, from the web, a phone or the Mac app, every device that opted in gets a push: "Riya clocked in · Started at 9:14 pm · Study", "Riya clocked out · 1h 12m of Study", or "You clocked in / out" for your own sessions. Two switches per device choose between your roommate's sessions, your own, or both. Sessions you add by hand for the past never notify.

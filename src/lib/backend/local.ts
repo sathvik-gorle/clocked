@@ -310,6 +310,15 @@ export function createLocalBackend(): LocalBackend {
     },
     async deletePushSubscription() {},
 
+    // The Akasa integration talks to the hosted database; sample data has none.
+    async listApiTokens() {
+      return [];
+    },
+    async createApiToken() {
+      throw new BackendError("Akasa can't connect to sample data.");
+    },
+    async revokeApiToken() {},
+
     subscribe(_workspaceId, onChange, onStatus) {
       dataListeners.add(onChange);
       onStatus?.(true);

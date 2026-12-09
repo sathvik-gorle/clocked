@@ -2,6 +2,7 @@
 
 import { Check, Copy, RefreshCw } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { AkasaSettings } from "@/components/akasa";
 import { useApp } from "@/components/app-provider";
 import { ExportMenu, ImportButton } from "@/components/data-tools";
 import { timeZones } from "@/components/gate";
@@ -110,6 +111,10 @@ export default function SettingsPage() {
 
       <Section title="Notifications" hint="A lock-screen alert when someone clocks in or out.">
         <NotificationSettings />
+      </Section>
+
+      <Section title="Akasa" hint="Optional. Lets the Akasa Mac app log sessions here and read your history.">
+        <AkasaSettings />
       </Section>
 
       <Section title="Workspace" hint={admin ? "Shared by everyone here." : "Only the workspace admin can change these."}>

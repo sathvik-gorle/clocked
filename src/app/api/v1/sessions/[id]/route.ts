@@ -1,0 +1,47 @@
+// PUT    /api/v1/sessions/{id} — create or edit one completed session. Idempotent:
+//                                the client picks the id, so a retry is safe.
+// DELETE /api/v1/sessions/{id} — delete it. Also idempotent.
+import { bearer, fail, isUtc, isUuid, rpc } from "@/lib/akasa-api";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type Ctx = { params: Promise<{ id: string }> };
+const NO_TOKEN = () => fail(401, "unauthorized", "Send the device token as: Authorization: Bearer <token>");
+
+export async function PUT(request: Request, { params }: Ctx) {
+  const token = bearer(request);
+  if (!token) return NO_TOKEN();
+  const { id } = await params;
+  if (!isUuid(id)) return fail(400, "invalid", "The session id must be a UUID.");
+
+  let body: unknown;
+  try {
+    const text = await request.text();
+    if (text.length > 4096) return fail(413, "invalid", "The body is too large.");
+    body = JSON.parse(text);
+  } catch {
+    return fail(400, "invalid", "The body must be JSON.");
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return fail(400, "invalid", "The body must be a JSON object.");
+  const { started_at, ended_at, label } = body as Record<string, unknown>;
+  if (!isUtc(started_at) || !isUtc(ended_at))
+    return fail(422, "invalid", "started_at and ended_at must be UTC timestamps like 2026-12-09T14:05:00Z.");
+  if (Date.parse(ended_at) <= Date.parse(started_at)) return fail(422, "invalid", "ended_at must be after started_at.");
+  if (label !== undefined && label !== null && (typeof label !== "string" || label.trim().length > 40))
+    return fail(422, "invalid", "label must be text of at most 40 characters.");
+
+  return rpc(
+    "akasa_put_session",
+    { p_token: token, p_id: id.toLowerCase(), p_started_at: started_at, p_ended_at: ended_at, p_label: label ?? null },
+    (data) => ((data as { status?: string } | null)?.status === "created" ? 201 : 200),
+  );
+}
+
+export async function DELETE(request: Request, { params }: Ctx) {
+  const token = bearer(request);
+  if (!token) return NO_TOKEN();
+  const { id } = await params;
+  if (!isUuid(id)) return fail(400, "invalid", "The session id must be a UUID.");
+  return rpc("akasa_delete_session", { p_token: token, p_id: id.toLowerCase() });
+}

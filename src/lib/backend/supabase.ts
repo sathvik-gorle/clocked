@@ -1,6 +1,6 @@
 import { createClient, type PostgrestError, type SupabaseClient } from "@supabase/supabase-js";
 import type { DailyTotal, Member, Session, Workspace } from "../types";
-import { type Backend, BackendError, OVERLAP_MESSAGE, type PushPrefs } from "./types";
+import { type ApiToken, type Backend, BackendError, OVERLAP_MESSAGE, type PushPrefs } from "./types";
 
 function fail(error: PostgrestError | { message: string; code?: string }): never {
   const code = "code" in error ? error.code : undefined;
@@ -210,6 +210,28 @@ export function createSupabaseBackend(url: string, key: string): Backend {
     },
     async deletePushSubscription(endpoint) {
       const { error } = await sb.rpc("delete_push_subscription", { p_endpoint: endpoint });
+      if (error) fail(error);
+    },
+
+    async listApiTokens(workspaceId) {
+      const { data, error } = await sb
+        .from("api_tokens")
+        .select("id, name, created_at, last_used_at")
+        .eq("workspace_id", workspaceId)
+        .eq("user_id", await uid())
+        .is("revoked_at", null)
+        .order("created_at", { ascending: false });
+      if (error) fail(error);
+      return ((data ?? []) as { id: string; name: string; created_at: string; last_used_at: string | null }[]).map(
+        (r) => ({ id: r.id, name: r.name, createdAt: r.created_at, lastUsedAt: r.last_used_at }) satisfies ApiToken,
+      );
+    },
+    async createApiToken(workspaceId, name, tokenHash) {
+      const { error } = await sb.rpc("create_api_token", { p_workspace: workspaceId, p_name: name, p_token_hash: tokenHash });
+      if (error) fail(error);
+    },
+    async revokeApiToken(id) {
+      const { error } = await sb.rpc("revoke_api_token", { p_id: id });
       if (error) fail(error);
     },
 
