@@ -66,6 +66,7 @@ beforeAll(async () => {
 
   await db.exec(readFileSync(join(__dirname, "../supabase/migrations/0004_akasa.sql"), "utf8"));
 
+  await db.exec(readFileSync(join(__dirname, "../supabase/migrations/0005_akasa_me.sql"), "utf8"));
   await as(A, () => q(`select create_api_token($1, 'Akasa', $2)`, [ws, sha(TA)]));
   await as(B, () => q(`select create_api_token($1, 'Akasa', $2)`, [ws, sha(TB)]));
 });
@@ -76,6 +77,12 @@ describe("akasa integration", () => {
     expect(f.changes).toHaveLength(1);
     expect(f.changes[0]).toMatchObject({ id: id(1), deleted: false, label: "Study", started_at: "2026-12-01T10:00:00.000Z" });
     expect(f.changes[0].revision).toBeGreaterThan(0);
+  });
+
+  it("akasa_me names the account without leaking the global revision counter", async () => {
+    const [{ r }] = await as(null, () => q<{ r: Record<string, unknown> }>(`select akasa_me($1) as r`, [TA]));
+    expect(r).toMatchObject({ display_name: "Sam", token_name: "Akasa" });
+    expect(r).not.toHaveProperty("latest_revision");
   });
 
   it("rejects a missing, wrong or revoked token", async () => {

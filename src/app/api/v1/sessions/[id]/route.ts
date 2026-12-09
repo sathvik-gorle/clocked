@@ -6,6 +6,7 @@ import { bearer, fail, isUtc, isUuid, rpc } from "@/lib/akasa-api";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const MAX_BODY = 4096;
 type Ctx = { params: Promise<{ id: string }> };
 const NO_TOKEN = () => fail(401, "unauthorized", "Send the device token as: Authorization: Bearer <token>");
 
@@ -15,11 +16,24 @@ export async function PUT(request: Request, { params }: Ctx) {
   const { id } = await params;
   if (!isUuid(id)) return fail(400, "invalid", "The session id must be a UUID.");
 
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY) return fail(413, "invalid", "The body is too large.");
   let body: unknown;
   try {
-    const text = await request.text();
-    if (text.length > 4096) return fail(413, "invalid", "The body is too large.");
-    body = JSON.parse(text);
+    // Read at most MAX_BODY bytes, whatever the client claims or sends.
+    const reader = request.body?.getReader();
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    while (reader) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BODY) {
+        await reader.cancel();
+        return fail(413, "invalid", "The body is too large.");
+      }
+      chunks.push(value);
+    }
+    body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
   } catch {
     return fail(400, "invalid", "The body must be JSON.");
   }
